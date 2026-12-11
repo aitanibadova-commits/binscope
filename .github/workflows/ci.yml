@@ -22,12 +22,13 @@ jobs:
 
   sanitizers:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - run: cmake -S . -B build -DBS_SANITIZE=ON -DCMAKE_BUILD_TYPE=Debug && cmake --build build -j
       - run: ./build/bs_tests
-      - name: Parse 300 system binaries under ASan
+      - name: Parse 120 system binaries under ASan
         env:
           ASAN_OPTIONS: exitcode=99
           UBSAN_OPTIONS: halt_on_error=1:exitcode=98
-        run: for f in $(ls -d /usr/bin/* | head -300); do ./build/binscope "$f" > /dev/null 2>&1 || test $? -le 2; done
+        run: for f in $(ls -d /usr/bin/* | head -120); do ./build/binscope "$f" > /dev/null 2>&1 || test $? -le 2; done

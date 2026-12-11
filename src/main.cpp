@@ -3,7 +3,6 @@
 #include <filesystem>
 #include <fstream>
 #include <iostream>
-#include <iterator>
 #include <string>
 #include <vector>
 
@@ -134,7 +133,10 @@ int main(int argc, char** argv) {
         try {
             std::ifstream in(path, std::ios::binary);
             if (!in) throw std::runtime_error("cannot open");
-            std::vector<std::uint8_t> data((std::istreambuf_iterator<char>(in)), {});
+            in.seekg(0, std::ios::end);
+            std::vector<std::uint8_t> data(static_cast<std::size_t>(in.tellg()));
+            in.seekg(0);
+            in.read(reinterpret_cast<char*>(data.data()), static_cast<std::streamsize>(data.size()));
             Report r = analyze(data);
             worst = std::max(worst, r.risk);
             if (json) print_json(path, r);
