@@ -1,0 +1,33 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        cxx: [g++, clang++]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cmake -S . -B build -DCMAKE_CXX_COMPILER=${{ matrix.cxx }} && cmake --build build -j
+      - run: ctest --test-dir build --output-on-failure
+      - name: Audit itself and system binaries
+        run: |
+          ./build/binscope build/binscope /usr/bin/ls /usr/bin/bash
+          ./build/binscope --json /usr/bin/* 2>/dev/null | python3 -c "import sys,json; rows=[json.loads(l) for l in sys.stdin]; print(len(rows), 'binaries parsed')"
+
+  sanitizers:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cmake -S . -B build -DBS_SANITIZE=ON -DCMAKE_BUILD_TYPE=Debug && cmake --build build -j
+      - run: ./build/bs_tests
+      - name: Parse 300 system binaries under ASan
+        env:
+          ASAN_OPTIONS: exitcode=99
+          UBSAN_OPTIONS: halt_on_error=1:exitcode=98
+        run: for f in $(ls -d /usr/bin/* | head -300); do ./build/binscope "$f" > /dev/null 2>&1 || test $? -le 2; done
