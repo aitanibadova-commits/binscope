@@ -12,7 +12,7 @@ jobs:
         cxx: [g++, clang++]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: cmake -S . -B build -DCMAKE_CXX_COMPILER=${{ matrix.cxx }} && cmake --build build -j
       - run: ctest --test-dir build --output-on-failure
       - name: Audit itself and system binaries
@@ -24,7 +24,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: cmake -S . -B build -DBS_SANITIZE=ON -DCMAKE_BUILD_TYPE=Debug && cmake --build build -j
       - run: ./build/bs_tests
       - name: Parse 120 system binaries under ASan
